@@ -1,3 +1,9 @@
+---
+title: Procasto AI
+emoji: 🏠
+sdk: docker
+app_port: 8000
+---
 # PROCASTO · Your home, explained
 
 **A voice assistant for the Samsung SmartThings home that answers from live device state and that model's manual,

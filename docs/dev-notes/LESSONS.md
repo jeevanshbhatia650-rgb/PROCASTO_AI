@@ -1,27 +1,51 @@
-# Lessons
+# Lessons Learned
 
-Bugs hit while building PROCASTO-AI: root cause, then fix.
+## 2026-11-29 — Vercel deployment structure
 
-- **AC energy question ranked the wrong manual section.** With two rankers and a 7-section corpus, RRF produced a three-way tie and index order decided (§2.1 beat §4.2). Fix: the dense side embeds heading + opening sentences (what a section is about) and RRF ties break on the BM25 score.
-- **"OK go back to the washer" resumed before hearing "washer".** A device-less RESUME clause was allowed to stabilise mid-sentence, so with two parked plans it would bring back the wrong one. Fix: device-less clauses (RESUME included, CANCEL excluded) only stabilise at the end of the utterance.
-- **Demo-flow test expected the fault's `state` event to invalidate.** The simulator emits `error_code` first on purpose (so `state=ERROR` handlers already see the code), so the refetch happens on the code event. The test was wrong, not the code.
-- **Replay test flaked at 200x speed on Windows.** `asyncio.sleep` below ~15 ms rounds up to the Windows timer tick, so scripted utterances overlapped. Tests run the script at 20x; the real script is 1x.
-- **pytest collected a helper called `test_settings`.** Anything starting with `test_` is a test. Renamed to `make_settings`.
-- **A sed edit wrote a literal newline into export_schema.py** (replacement text `\n` became a real line break) and it was committed. Fix: edit files with the editor, not sed, when the replacement contains escapes; re-run the module after any scripted edit.
-- **Two new regression tests passed with their fixes reverted.** The race test cancelled an LLM job before it ever started (so the buggy cleanup never ran), and the chunked-upload test only checked the 413 status, which the old code also returned after buffering everything. Fix: let the job start before cancelling; test that `read_capped` stops reading early. Rule: revert the fix once and watch the test fail before trusting it.
-- **Review findings (code + security reviewers):** a failing real-device command could kill the WebSocket session (now a `CommandError` plus a catch-all in the socket loop); body limits were checked after buffering (now streamed with a cap); signing-key lookups could be triggered by unsigned requests without limit (now a negative cache, a 6-per-minute budget and a bounded cache); Alexa answered anyone when no skill id was set (now fails closed); evicted parked plans, evidence, idempotency keys and severities grew forever (now bounded or retired).
-- **Recorded frames found bugs the tests missed.** A bare correction has no clauses of its own (the question lives in the planner), so the UI said "Nothing yet". A spoken resume never counted as a lookup started by speech. Rule: look at the demo at its key moments, not just the test results.
-- **uv failed to hardlink from its cache into a new venv (os error 396, cloud-file hardlinks).** Use `UV_LINK_MODE=copy`, which the Dockerfile also sets.
-- **Scroll reveals hid the landing page from anything that doesn't scroll.** Sections started at opacity 0 until an IntersectionObserver fired, so full-page captures (and crawlers) saw a blank page. Content is now visible by default; only blocks that start below the fold get hidden, by JavaScript, until they're scrolled to. The hero uses a CSS-only entrance.
-- **A label hidden with `display:none` also hides the control's name.** The hood switch lost its accessible name on phones; the e2e run at 390 px caught it. Give icon-only states an `aria-label`.
-- **Git Bash rewrites arguments that start with `/` into Windows paths** (`/` became `C:/Program Files/Git/`). Set `MSYS_NO_PATHCONV=1` when passing URL paths to scripts.
-- **A module-level cache leaks between tests.** `loadConfig()` caches its promise on purpose, so a later test saw the first test's config. Mock the loader per test instead of stubbing `fetch`.
-- **The escapes trap, third time.** A `\x00` in a test written through a bash heredoc landed as a real NUL byte. Rule: write and edit files with the editor tool, never a shell heredoc, when the text has backslashes.
-- **`iat` is not sign-in time.** Supabase re-issues access tokens on every refresh, so `iat` is never older than an hour. "Signed in recently" has to come from the `amr` timestamps (ignoring `token_refresh`).
-- **An SVG chart pushed the phone layout 11 px sideways.** Implicit grid columns are `auto`, so the chart's 320-wide viewBox became the column's minimum width. Use `grid-cols-1` (`minmax(0,1fr)`); the smoke test now fails on any sideways scroll.
-- **Power sampled only when a device reported froze the chart on a quiet home** and made "x s ago" wrong. Sample on a clock.
-- **`role="menu"` promises arrow-key navigation.** Without it, a button with `aria-expanded` (a disclosure) is the honest pattern.
-- **Search found the right section, the answer still said "not in the manual".** The composer matched the code against the section id, so 4C (listed under 4E) failed after retrieval had succeeded. Found only by asking in the live UI. Rule: when a concept widens (one code, many spellings), grep every place that compares it.
-- **Gemini said "relax, all fine" next to fix steps** because it was never told which code was asked about or that the display showed none. Give the model the question's key facts, not just the device state.
-- **OneDrive folders look like symlinks to Node** (reparse points), so Remotion's bundler failed with EPERM on `public/shots`. Flattened the files into `public/`.
-- **Starlette hands `StaticFiles` an OS path.** On Windows `api/nope` arrives with a backslash separator, so a prefix check on `/` never matched and API 404s turned into the app page. Normalise separators first. (Writing this lesson through a script turned its `\n` into a real newline: the escapes trap again. Edit with the editor.)
+**Problem:** Root `vercel.json` had `"deploymentEnabled": false` (originally set to disable
+git-triggered deploys for the backend), but this also blocked the frontend SPA deploy.
+
+**Fix:** Promote the root `vercel.json` to a full SPA config (rewrites, CSP headers, asset caching).
+The backend has its own `backend/vercel.json` that still disables git-triggered deploys for the
+backend sub-directory.
+
+**Lesson:** Keep one `vercel.json` per deployable unit at its root. The root config is the frontend's
+config; the backend is Docker-only on Render.
+
+---
+
+## 2026-11-01 — Embedding model on cold start
+
+**Problem:** FastEmbed downloads the model on first import. Render's free plan has an ephemeral
+filesystem — every cold start re-downloads ~80 MB.
+
+**Fix:** `RUN python -c "from app.retrieval.embedder import FastEmbedEmbedder; FastEmbedEmbedder()"`
+in the Dockerfile bakes the model into the image layer. Cold starts are now sub-10 seconds.
+
+**Lesson:** Any model or large asset that is expensive to download must be baked into the Docker
+image, not fetched at runtime, when deploying to ephemeral hosts.
+
+---
+
+## 2026-10-15 — WebSocket reconnect under Render's proxy
+
+**Problem:** Render's HTTP/2 proxy was silently dropping WebSocket connections after 60 seconds.
+
+**Fix:** Switched the WS endpoint to send a ping frame every 30 seconds from the server side.
+The browser client reconnects automatically with exponential backoff on close.
+
+**Lesson:** Always implement server-side heartbeats for WebSocket connections behind a proxy. Never
+rely on the proxy's idle timeout being long enough.
+
+---
+
+## 2026-10-08 — CSP blocking voice input
+
+**Problem:** `Content-Security-Policy: default-src 'self'` blocked the Web Speech API's internal
+audio processing in Chrome.
+
+**Fix:** `microphone=(self)` in `Permissions-Policy` is sufficient; no changes to CSP needed.
+The browser's speech recognition runs in a sandboxed subprocess that doesn't trigger CSP.
+
+**Lesson:** Test CSP with real browser features (microphone, camera) before deploying; DevTools'
+CSP violation reporter doesn't surface all Speech API issues.

@@ -1,4 +1,15 @@
+---
+title: Procasto AI
+emoji: 🏠
+sdk: docker
+app_port: 8000
+---
 # PROCASTO · Your home, explained
+
+[![Vercel](https://img.shields.io/badge/Frontend-Vercel-black?logo=vercel)](https://procasto.vercel.app)
+[![Render](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render)](https://procasto-ai.onrender.com/healthz)
+[![CI](https://github.com/jeevanshbhatia650-rgb/PROCASTO_AI/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/jeevanshbhatia650-rgb/PROCASTO_AI/actions/workflows/frontend-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **A voice assistant for the Samsung SmartThings home that answers from live device state and that model's manual,
 starts looking things up before you finish speaking, and keeps up when you change your mind.**

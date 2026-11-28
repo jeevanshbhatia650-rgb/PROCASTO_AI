@@ -1,0 +1,17 @@
+{
+  "name": "PROCASTO",
+  "short_name": "PROCASTO",
+  "description": "Your smart home, explained. Voice assistant with live RAG for Samsung SmartThings.",
+  "start_url": "/demo",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

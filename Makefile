@@ -1,50 +1,39 @@
-ifeq ($(OS),Windows_NT)
-PY := backend/.venv/Scripts/python
-BIN := backend/.venv/Scripts
-else
-PY := backend/.venv/bin/python
-BIN := backend/.venv/bin
-endif
+# Makefile — dev convenience targets
+# Requires: uv (Python), npm (Node), concurrently (npm i -g concurrently)
 
-.PHONY: setup dev dev-back dev-front test test-unit test-int test-fe e2e lint deadcode types demo
+.PHONY: dev backend frontend test lint types help
 
-setup:
-	cd backend && uv sync --extra dense
-	cd frontend && npm install
-
+## Start both servers concurrently (requires `npm i -g concurrently`)
 dev:
-	$(MAKE) -j2 dev-back dev-front
+	concurrently \
+	  --names "backend,frontend" \
+	  --prefix-colors "cyan,magenta" \
+	  "make backend" \
+	  "make frontend"
 
-dev-back:
-	$(PY) -m uvicorn app.main:create_app --factory --app-dir backend --port 8000
+## Start the backend only
+backend:
+	cd backend && uv run uvicorn app.main:create_app --factory --reload --port 8000
 
-dev-front:
-	npm --prefix frontend run dev
+## Start the frontend only
+frontend:
+	cd frontend && npm run dev
 
-test: test-unit test-int test-fe
+## Run all tests
+test:
+	cd backend && uv run pytest
+	cd frontend && npm test
 
-test-unit:
-	cd backend && ../$(PY) -m pytest tests/unit -q
-
-test-int:
-	cd backend && ../$(PY) -m pytest tests/integration -q
-
-test-fe:
-	npm --prefix frontend test
-
-e2e:
-	uv run --no-project --with playwright python e2e/smoke.py http://localhost:8000
-
+## Lint everything
 lint:
-	$(BIN)/ruff check backend/app backend/tests
-	npm --prefix frontend run lint
+	cd backend && uv run ruff format --check . && uv run ruff check .
+	cd frontend && npm run lint
 
-deadcode:
-	$(BIN)/vulture backend/app --min-confidence 70
-	npm --prefix frontend run deadcode
-
+## Regenerate frontend TypeScript types from backend schema
 types:
-	cd backend && ../$(PY) -m scripts.export_schema ../frontend/src/types/schema.json
-	npm --prefix frontend run types
+	cd backend && uv run python scripts/export_schema.py
+	cd frontend && npm run types
 
-demo: dev
+## Show this help
+help:
+	@grep -E '^##' Makefile | sed 's/## //'

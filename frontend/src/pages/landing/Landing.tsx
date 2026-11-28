@@ -32,11 +32,8 @@ function Nav() {
             </li>
           ))}
         </ul>
-        <Link to="/login" className="ml-auto rounded-full px-3 py-2 t-caption-strong text-ink-80 hover:text-ink md:ml-0">
-          Sign in
-        </Link>
-        <Link to="/signup" className="btn-pill !px-4 !py-2 !text-[14px]">
-          Get started
+        <Link to="/demo" className="btn-pill !px-4 !py-2 !text-[14px]">
+          Launch App
         </Link>
       </nav>
     </header>
@@ -59,15 +56,15 @@ function Hero() {
           answers with the page it came from, usually before you finish the question.
         </p>
         <div className="rise mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
-          <Link to="/signup" className="btn-pill w-full sm:w-auto">
-            Get started <ArrowRight size={17} aria-hidden="true" />
+          <Link to="/demo" className="btn-pill w-full sm:w-auto">
+            Open Assistant <ArrowRight size={17} aria-hidden="true" />
           </Link>
           <Link to="/demo" className="btn-pill-ghost w-full sm:w-auto">
             <CirclePlay size={17} aria-hidden="true" /> Try the live demo
           </Link>
         </div>
         <p className="rise t-fine mt-4 text-ink-48" style={{ animationDelay: "220ms" }}>
-          The demo needs no account. It runs on a simulated home you can break.{" "}
+          No account or sign-in required. Runs on a simulated home you can explore and test.{" "}
           <a href="#film" className="underline underline-offset-2 hover:text-ink">
             Or watch the 90-second film.
           </a>

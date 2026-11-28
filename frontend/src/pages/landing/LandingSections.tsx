@@ -169,8 +169,8 @@ export function CallToAction() {
           <Link to="/demo" className="btn-pill !bg-white !text-ink">
             <CirclePlay size={17} aria-hidden="true" /> Try the live demo
           </Link>
-          <Link to="/signup" className="btn-pill-ghost !border-white/25 !bg-white/10 !text-white">
-            Create an account <ArrowRight size={17} aria-hidden="true" />
+          <Link to="/demo" className="btn-pill-ghost !border-white/25 !bg-white/10 !text-white">
+            Open Assistant <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </Reveal>
@@ -186,7 +186,7 @@ export function Footer() {
         <p className="t-fine text-ink-48 sm:ml-4">© 2026 PROCASTO-AI</p>
         <nav aria-label="Footer" className="flex gap-5 t-caption text-ink-80 sm:ml-auto">
           <Link to="/demo" className="hover:text-ink">Demo</Link>
-          <Link to="/login" className="hover:text-ink">Sign in</Link>
+          <a href="#film" className="hover:text-ink">Film</a>
           <a href="#privacy" className="hover:text-ink">Privacy</a>
         </nav>
       </div>

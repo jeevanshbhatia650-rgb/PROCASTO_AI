@@ -1,20 +1,12 @@
 import { LoaderCircle } from "lucide-react";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
-import { createBrowserRouter, Link, Navigate, Outlet, useLocation } from "react-router";
+import { createBrowserRouter, Link, Navigate } from "react-router";
 import { Backdrop } from "../components/glass/Backdrop";
-import { AuthProvider, useAuth } from "../lib/auth";
 import Landing from "../pages/landing/Landing";
 
 const AppShell = lazy(() => import("../pages/app/AppShell"));
 const HomePage = lazy(() => import("../pages/app/home/HomePage"));
 const AssistantPage = lazy(() => import("../pages/app/AssistantPage"));
-const IntegrationsPage = lazy(() => import("../pages/app/IntegrationsPage"));
-const ProfilePage = lazy(() => import("../pages/app/ProfilePage"));
-const SignIn = lazy(() => import("../pages/auth/SignIn"));
-const SignUp = lazy(() => import("../pages/auth/SignUp"));
-const Forgot = lazy(() => import("../pages/auth/Recover").then((m) => ({ default: m.Forgot })));
-const Reset = lazy(() => import("../pages/auth/Recover").then((m) => ({ default: m.Reset })));
-const Confirm = lazy(() => import("../pages/auth/Recover").then((m) => ({ default: m.Confirm })));
 
 function Splash() {
   return (
@@ -29,27 +21,6 @@ function Splash() {
 
 function Page({ children }: { children: ReactNode }) {
   return <Suspense fallback={<Splash />}>{children}</Suspense>;
-}
-
-/** Accounts load only where they're needed, so the landing page never downloads the auth client. */
-function WithAccounts() {
-  return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
-  );
-}
-
-function RequireAuth({ children }: { children: ReactNode }) {
-  const auth = useAuth();
-  const location = useLocation();
-  if (auth.status === "loading") return <Splash />;
-  if (auth.status === "off") return <Navigate to="/demo" replace />;
-  if (auth.status === "error") return <Trouble title="Can't reach the server" message="Check your connection, then reload." />;
-  if (auth.status === "signed_out") {
-    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />;
-  }
-  return <>{children}</>;
 }
 
 function Titled({ title, children }: { title: string; children: ReactNode }) {
@@ -106,30 +77,12 @@ export const router = createBrowserRouter([{ errorElement: <Trouble />, children
     element: <Titled title="Demo · PROCASTO"><Page><AppShell mode="demo" /></Page></Titled>,
     children: appPages,
   },
-  {
-    element: <WithAccounts />,
-    children: [
-      { path: "/login", element: <Titled title="Sign in · PROCASTO"><Page><SignIn /></Page></Titled> },
-      { path: "/signup", element: <Titled title="Create account · PROCASTO"><Page><SignUp /></Page></Titled> },
-      { path: "/forgot", element: <Titled title="Reset password · PROCASTO"><Page><Forgot /></Page></Titled> },
-      { path: "/reset", element: <Titled title="New password · PROCASTO"><Page><Reset /></Page></Titled> },
-      { path: "/confirm", element: <Titled title="Confirming · PROCASTO"><Page><Confirm /></Page></Titled> },
-      {
-        path: "/app",
-        element: (
-          <Titled title="PROCASTO">
-            <RequireAuth>
-              <Page><AppShell mode="account" /></Page>
-            </RequireAuth>
-          </Titled>
-        ),
-        children: [
-          ...appPages,
-          { path: "integrations", element: <Page><IntegrationsPage /></Page>, handle: { title: "Devices" } },
-          { path: "profile", element: <Page><ProfilePage /></Page>, handle: { title: "Profile" } },
-        ],
-      },
-    ],
-  },
+  { path: "/login", element: <Navigate to="/demo" replace /> },
+  { path: "/signup", element: <Navigate to="/demo" replace /> },
+  { path: "/forgot", element: <Navigate to="/demo" replace /> },
+  { path: "/reset", element: <Navigate to="/demo" replace /> },
+  { path: "/confirm", element: <Navigate to="/demo" replace /> },
+  { path: "/app", element: <Navigate to="/demo" replace /> },
+  { path: "/app/*", element: <Navigate to="/demo" replace /> },
   { path: "*", element: <NotFound /> },
 ] }]);

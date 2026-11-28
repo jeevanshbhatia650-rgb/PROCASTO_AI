@@ -10,5 +10,8 @@ frontend/dist/
 frontend/dist-vercel/
 frontend/.vercel/
 frontend/coverage/
+.vercel/
 .env
+.env.local
 *.log
+tsconfig.tsbuildinfo
